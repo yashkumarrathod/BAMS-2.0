@@ -1,0 +1,51 @@
+"use client";
+
+import Navbar from "@/components/Navbar";
+import { ArrowRight, Award } from "lucide-react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <Navbar />
+      
+      {/* Hero Section */}
+      <div className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-950 -z-10" />
+        <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] -z-10" />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-semibold tracking-wide mb-6">
+              <Award className="h-4 w-4" />
+              #1 Platform for BAMS Students
+            </span>
+            <h1 className="text-5xl md:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-8">
+              Learn Smart, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Learn Fast.</span>
+              <span className="block mt-4 text-4xl md:text-6xl font-bold text-slate-700 dark:text-slate-300">
+                with <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-blue-500">AYUVERSE !</span>
+              </span>
+            </h1>
+            <p className="mt-4 max-w-2xl text-xl text-slate-600 dark:text-slate-400 mx-auto mb-10">
+              Your complete digital companion for BAMS studies. High-quality video lectures, comprehensive notes, and interactive quizzes all in one place.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                href="/register"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all hover:-translate-y-0.5"
+              >
+                Start Learning Free
+                <ArrowRight className="h-5 w-5" />
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
