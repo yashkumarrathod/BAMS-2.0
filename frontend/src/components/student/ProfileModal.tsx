@@ -20,12 +20,15 @@ interface ProfileModalProps {
   user: User;
   onUpdateUser: (userData: User) => void;
 }
-
 export default function ProfileModal({ isOpen, onClose, user, onUpdateUser }: ProfileModalProps) {
   const [name, setName] = useState(user.name);
   const [enrolledYear, setEnrolledYear] = useState(user.enrolledYear || "1st Year");
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL
+    ? process.env.NEXT_PUBLIC_API_URL.replace("/api", "")
+    : "http://localhost:5001";
+
   const [profilePreview, setProfilePreview] = useState<string | null>(
-    user.profileImage ? `http://localhost:5001${user.profileImage}` : null
+    user.profileImage ? `${backendUrl}${user.profileImage}` : null
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);

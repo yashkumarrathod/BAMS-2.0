@@ -36,7 +36,11 @@ export default function Navbar() {
     }
   };
 
-  const avatarSrc = user?.profileImage ? `http://localhost:5001${user.profileImage}` : null;
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL
+    ? process.env.NEXT_PUBLIC_API_URL.replace('/api', '')
+    : 'http://localhost:5001';
+
+  const avatarSrc = user?.profileImage ? `${backendUrl}${user.profileImage}` : null;
 
   return (
     <>
