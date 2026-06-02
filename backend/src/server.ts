@@ -22,8 +22,12 @@ import studentProfileRoutes from './routes/studentProfileRoutes';
 const app = express();
 
 // Middleware
+const allowedOrigin = process.env.ALLOWED_ORIGIN
+  ? process.env.ALLOWED_ORIGIN.trim().replace(/[\r\n]/g, '')
+  : 'http://localhost:3000';
+
 app.use(cors({
-  origin: process.env.ALLOWED_ORIGIN || 'http://localhost:3000',
+  origin: allowedOrigin,
   credentials: true
 }));
 app.use(express.json());
