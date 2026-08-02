@@ -23,8 +23,17 @@ export default function Home() {
           >
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-semibold tracking-wide mb-6">
               <Award className="h-4 w-4" />
-              #1 Platform for BAMS Students
+              #1 Platform for BAMS Students of
             </span>
+            <div className="flex justify-center mb-8">
+              <div className="bg-slate-950/90 border border-white/10 px-6 py-3 rounded-2xl shadow-lg shadow-slate-955/20 dark:shadow-none inline-flex items-center justify-center">
+                <img 
+                  src="/smbt_logo.jpeg" 
+                  alt="SMBT Ayurved College & Hospital" 
+                  className="h-8 md:h-12 max-w-[280px] sm:max-w-[400px] md:max-w-[500px] object-contain"
+                />
+              </div>
+            </div>
             <h1 className="text-5xl md:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-8">
               Learn Smart, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Learn Fast.</span>
               <span className="block mt-4 text-4xl md:text-6xl font-bold text-slate-700 dark:text-slate-300">
