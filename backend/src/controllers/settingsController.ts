@@ -135,11 +135,13 @@ export const getActivityLogs = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
 
-    const totalLogs = await ActivityLog.countDocuments();
-    const logs = await ActivityLog.find()
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+    const [totalLogs, logs] = await Promise.all([
+      ActivityLog.countDocuments(),
+      ActivityLog.find()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+    ]);
 
     res.json({
       logs,
@@ -161,22 +163,30 @@ export const getSystemHealth = async (req: Request, res: Response) => {
     await mongoose.connection.db?.admin().ping();
     const latency = Date.now() - startTime;
 
-    const usersCount = await User.countDocuments();
-    const studentsCount = await User.countDocuments({ role: UserRole.STUDENT });
-    const subjectsCount = await Subject.countDocuments();
-    const resourcesCount = await Resource.countDocuments();
+    const [usersCount, studentsCount, subjectsCount, resourcesCount] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ role: UserRole.STUDENT }),
+      Subject.countDocuments(),
+      Resource.countDocuments(),
+    ]);
 
     // Check backups folder
     let latestBackupTime = null;
-    if (fs.existsSync(BACKUP_DIR)) {
-      const files = fs.readdirSync(BACKUP_DIR).filter(f => f.startsWith('backup-') && f.endsWith('.json'));
+    try {
+      await fs.promises.access(BACKUP_DIR);
+      const files = (await fs.promises.readdir(BACKUP_DIR)).filter(f => f.startsWith('backup-') && f.endsWith('.json'));
       if (files.length > 0) {
-        const stats = files.map(file => {
-          const filePath = path.join(BACKUP_DIR, file);
-          return fs.statSync(filePath).mtime.getTime();
-        });
+        const stats = await Promise.all(
+          files.map(async (file) => {
+            const filePath = path.join(BACKUP_DIR, file);
+            const stat = await fs.promises.stat(filePath);
+            return stat.mtime.getTime();
+          })
+        );
         latestBackupTime = new Date(Math.max(...stats));
       }
+    } catch (err) {
+      // Directory doesn't exist or is not readable
     }
 
     res.json({
@@ -203,17 +213,21 @@ export const getSystemHealth = async (req: Request, res: Response) => {
 // @access  Private/Admin
 export const backupDatabase = async (req: Request, res: Response) => {
   try {
-    if (!fs.existsSync(BACKUP_DIR)) {
-      fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    try {
+      await fs.promises.access(BACKUP_DIR);
+    } catch {
+      await fs.promises.mkdir(BACKUP_DIR, { recursive: true });
     }
 
-    const users = await User.find();
-    const subjects = await Subject.find();
-    const topics = await Topic.find();
-    const subtopics = await Subtopic.find();
-    const resources = await Resource.find();
-    const settings = await Settings.find();
-    const logs = await ActivityLog.find();
+    const [users, subjects, topics, subtopics, resources, settings, logs] = await Promise.all([
+      User.find(),
+      Subject.find(),
+      Topic.find(),
+      Subtopic.find(),
+      Resource.find(),
+      Settings.find(),
+      ActivityLog.find(),
+    ]);
 
     const backupData = {
       version: '1.0.0',
@@ -231,7 +245,8 @@ export const backupDatabase = async (req: Request, res: Response) => {
 
     const fileName = `backup-${Date.now()}.json`;
     const filePath = path.join(BACKUP_DIR, fileName);
-    fs.writeFileSync(filePath, JSON.stringify(backupData, null, 2));
+    
+    await fs.promises.writeFile(filePath, JSON.stringify(backupData, null, 2), 'utf8');
 
     await logAction(req, 'BACKUP_DB', `Created system database backup: ${fileName}`);
 
@@ -250,20 +265,26 @@ export const backupDatabase = async (req: Request, res: Response) => {
 // @access  Private/Admin
 export const restoreDatabase = async (req: Request, res: Response) => {
   try {
-    if (!fs.existsSync(BACKUP_DIR)) {
+    try {
+      await fs.promises.access(BACKUP_DIR);
+    } catch {
       return res.status(404).json({ message: 'No backups exist' });
     }
 
-    const files = fs.readdirSync(BACKUP_DIR).filter(f => f.startsWith('backup-') && f.endsWith('.json'));
+    const files = (await fs.promises.readdir(BACKUP_DIR)).filter(f => f.startsWith('backup-') && f.endsWith('.json'));
     if (files.length === 0) {
       return res.status(404).json({ message: 'No backup files found to restore' });
     }
 
     // Sort to get latest backup file
-    const sorted = files.map(file => {
-      const filePath = path.join(BACKUP_DIR, file);
-      return { file, mtime: fs.statSync(filePath).mtime.getTime() };
-    }).sort((a, b) => b.mtime - a.mtime);
+    const fileStats = await Promise.all(
+      files.map(async (file) => {
+        const filePath = path.join(BACKUP_DIR, file);
+        const stat = await fs.promises.stat(filePath);
+        return { file, mtime: stat.mtime.getTime() };
+      })
+    );
+    const sorted = fileStats.sort((a, b) => b.mtime - a.mtime);
 
     const latest = sorted[0];
     if (!latest) {
@@ -271,32 +292,37 @@ export const restoreDatabase = async (req: Request, res: Response) => {
     }
 
     const backupPath = path.join(BACKUP_DIR, latest.file);
-    const rawData = fs.readFileSync(backupPath, 'utf8');
+    const rawData = await fs.promises.readFile(backupPath, 'utf8');
     const backup = JSON.parse(rawData);
 
     if (!backup.data) {
       return res.status(400).json({ message: 'Invalid backup file structure' });
     }
 
-    // Clear all existing data
-    await User.deleteMany();
-    await Subject.deleteMany();
-    await Topic.deleteMany();
-    await Subtopic.deleteMany();
-    await Resource.deleteMany();
-    await Settings.deleteMany();
-    await ActivityLog.deleteMany();
+    // Clear all existing data in parallel
+    await Promise.all([
+      User.deleteMany(),
+      Subject.deleteMany(),
+      Topic.deleteMany(),
+      Subtopic.deleteMany(),
+      Resource.deleteMany(),
+      Settings.deleteMany(),
+      ActivityLog.deleteMany(),
+    ]);
 
-    // Restore collections
+    // Restore collections in parallel
     const { users, subjects, topics, subtopics, resources, settings, logs } = backup.data;
+    const restorePromises: Promise<any>[] = [];
 
-    if (users && users.length > 0) await User.insertMany(users);
-    if (subjects && subjects.length > 0) await Subject.insertMany(subjects);
-    if (topics && topics.length > 0) await Topic.insertMany(topics);
-    if (subtopics && subtopics.length > 0) await Subtopic.insertMany(subtopics);
-    if (resources && resources.length > 0) await Resource.insertMany(resources);
-    if (settings && settings.length > 0) await Settings.insertMany(settings);
-    if (logs && logs.length > 0) await ActivityLog.insertMany(logs);
+    if (users && users.length > 0) restorePromises.push(User.insertMany(users));
+    if (subjects && subjects.length > 0) restorePromises.push(Subject.insertMany(subjects));
+    if (topics && topics.length > 0) restorePromises.push(Topic.insertMany(topics));
+    if (subtopics && subtopics.length > 0) restorePromises.push(Subtopic.insertMany(subtopics));
+    if (resources && resources.length > 0) restorePromises.push(Resource.insertMany(resources));
+    if (settings && settings.length > 0) restorePromises.push(Settings.insertMany(settings));
+    if (logs && logs.length > 0) restorePromises.push(ActivityLog.insertMany(logs));
+
+    await Promise.all(restorePromises);
 
     // Write log entry (admin info might be restored, we fetch the current admin session)
     const adminUser = (req as any).user;
