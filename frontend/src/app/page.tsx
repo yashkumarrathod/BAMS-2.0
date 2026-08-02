@@ -30,9 +30,9 @@ export default function Home() {
               #1 Platform for BAMS Students of
             </span>
             <div className="flex justify-center mb-8">
-              <div className="bg-slate-950/90 border border-white/10 px-6 py-3 rounded-2xl shadow-lg shadow-slate-955/20 dark:shadow-none inline-flex items-center justify-center">
+              <div className="bg-white border border-slate-200/80 px-6 py-3 rounded-2xl shadow-lg shadow-slate-200/10 inline-flex items-center justify-center">
                 <img 
-                  src="/smbt_logo.jpeg" 
+                  src="/smbt_logo_white.png" 
                   alt="SMBT Ayurved College & Hospital" 
                   className="h-7 md:h-10 max-w-[240px] sm:max-w-[350px] md:max-w-[440px] object-contain"
                 />
@@ -58,6 +58,34 @@ export default function Home() {
             </div>
           </motion.div>
         </div>
+      </div>
+
+      {/* Campus Showcase Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="bg-white/40 dark:bg-slate-900/40 backdrop-blur-md border border-slate-200/50 dark:border-slate-800/50 rounded-3xl overflow-hidden shadow-xl grid md:grid-cols-2 items-center gap-8 p-8 md:p-12"
+        >
+          <div>
+            <span className="text-blue-600 dark:text-blue-400 font-semibold tracking-wide uppercase text-sm">Our Campus</span>
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mt-2 mb-4">
+              SMBT Ayurved College & Hospital
+            </h2>
+            <p className="text-slate-600 dark:text-slate-400 text-lg leading-relaxed mb-6">
+              Step into a world of traditional wisdom integrated with modern medical education. Our state-of-the-art campus provides the perfect environment for students to master BAMS and excel in Ayurvedic medicine.
+            </p>
+          </div>
+          <div className="relative group overflow-hidden rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50">
+            <img 
+              src="/college_bg.jpg" 
+              alt="SMBT College Campus" 
+              className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-102"
+            />
+          </div>
+        </motion.div>
       </div>
     </div>
   );
